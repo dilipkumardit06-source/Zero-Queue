@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Q-Zero — AI Queue Elimination System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+/* ─── Reset & Base ─── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080C14;
+  --surface:#0E1420;
+  --surface2:#141B28;
+  --surface3:#1C2537;
+  --border:#1F2D44;
+  --border2:#2A3A55;
+  --orange:#F97316;
+  --orange-dim:#C05A0A;
+  --orange-glow:rgba(249,115,22,0.15);
+  --orange-glow2:rgba(249,115,22,0.08);
+  --teal:#14B8A6;
+  --teal-dim:#0D8A7C;
+  --green:#22C55E;
+  --red:#EF4444;
+  --amber:#F59E0B;
+  --blue:#3B82F6;
+  --text:#E8EDF5;
+  --text2:#8A9BB5;
+  --text3:#4F6280;
+  --radius:12px;
+  --radius-sm:8px;
+  --radius-lg:16px;
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4{font-family:'Syne',sans-serif;}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ─── Layout ─── */
+.app{display:flex;flex-direction:column;min-height:100vh;}
+
+/* ─── Sidebar ─── */
+.sidebar{
+  position:fixed;top:0;left:0;bottom:0;
+  width:240px;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  z-index:100;
+  padding:0 0 24px;
+}
+.sidebar-logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:12px;
+}
+.logo-mark{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#F97316,#EA580C);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:#fff;
+  box-shadow:0 4px 16px rgba(249,115,22,0.4);
+  margin-bottom:10px;
+}
+.logo-text{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text);letter-spacing:-0.5px;}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:1px;letter-spacing:0.3px;}
+.sidebar-nav{flex:1;padding:0 12px;display:flex;flex-direction:column;gap:2px;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:var(--radius-sm);
+  font-size:13.5px;font-weight:500;color:var(--text2);
+  cursor:pointer;transition:all 0.18s;text-decoration:none;
+  position:relative;
+}
+.nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:0.7;transition:opacity 0.18s;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item:hover svg{opacity:1;}
+.nav-item.active{background:var(--orange-glow);color:var(--orange);font-weight:600;}
+.nav-item.active svg{opacity:1;color:var(--orange);}
+.nav-item.active::before{
+  content:'';position:absolute;left:0;top:25%;bottom:25%;
+  width:3px;background:var(--orange);border-radius:0 2px 2px 0;
+}
+.nav-badge{
+  margin-left:auto;font-size:10px;font-weight:700;
+  background:var(--orange);color:#fff;
+  padding:1px 6px;border-radius:99px;min-width:18px;text-align:center;
+}
+.nav-section-label{
+  font-size:10px;font-weight:700;color:var(--text3);
+  letter-spacing:1px;text-transform:uppercase;
+  padding:14px 12px 6px;
+}
+.sidebar-bottom{padding:12px;}
+.live-indicator{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 12px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:12px;color:var(--text2);
+}
+.live-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 6px var(--green);
+  animation:pulse-dot 2s infinite;
+}
+@keyframes pulse-dot{0%,100%{opacity:1;box-shadow:0 0 6px var(--green);}50%{opacity:0.6;box-shadow:0 0 14px var(--green);}}
+
+/* ─── Main ─── */
+.main{margin-left:240px;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(8,12,20,0.8);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:0 32px;height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.topbar-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.topbar-time{font-size:12px;color:var(--text2);background:var(--surface);padding:5px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);}
+.topbar-city{
+  font-size:12px;color:var(--orange);background:var(--orange-glow2);
+  padding:5px 12px;border-radius:var(--radius-sm);border:1px solid rgba(249,115,22,0.2);
+  font-weight:600;
+}
+.content{padding:28px 32px;flex:1;}
+
+/* ─── Pages ─── */
+.page{display:none;}
+.page.active{display:block;animation:fadeIn 0.25s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+/* ─── Section header ─── */
+.section-header{margin-bottom:24px;}
+.section-header h2{font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.section-header p{font-size:14px;color:var(--text2);}
+
+/* ─── Metric grid ─── */
+.metrics-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px;}
+.metric-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px 16px;
+  position:relative;overflow:hidden;
+  transition:border-color 0.2s;
+}
+.metric-card:hover{border-color:var(--border2);}
+.metric-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--orange),transparent);
+  opacity:0;transition:opacity 0.2s;
+}
+.metric-card:hover::before{opacity:1;}
+.metric-icon{
+  width:32px;height:32px;border-radius:var(--radius-sm);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:12px;font-size:16px;
+}
+.metric-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;}
+.metric-value{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--text);line-height:1;}
+.metric-sub{font-size:11px;margin-top:6px;}
+.sub-green{color:var(--green);}
+.sub-red{color:var(--red);}
+.sub-orange{color:var(--orange);}
+.sub-muted{color:var(--text3);}
+
+/* ─── Grid helpers ─── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+
+/* ─── Card ─── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);}
+.card-sub{font-size:12px;color:var(--text3);margin-top:2px;}
+
+/* ─── AI Recommendation ─── */
+.ai-rec{
+  background:var(--surface);
+  border:1px solid rgba(249,115,22,0.3);
+  border-radius:var(--radius-lg);
+  padding:22px;
+  margin-bottom:20px;
+  position:relative;overflow:hidden;
+}
+.ai-rec::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,rgba(249,115,22,0.12) 0%,transparent 70%);
+}
+.ai-rec-header{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px;}
+.ai-badge{
+  display:flex;align-items:center;gap:6px;
+  background:var(--orange-glow);border:1px solid rgba(249,115,22,0.25);
+  color:var(--orange);font-size:11px;font-weight:700;
+  padding:4px 10px;border-radius:99px;letter-spacing:0.5px;
+}
+.ai-badge-dot{width:5px;height:5px;background:var(--orange);border-radius:50%;animation:pulse-dot 1.5s infinite;}
+.ai-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);}
+.ai-conf{font-size:12px;color:var(--text3);margin-top:2px;}
+.ai-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px;}
+.ai-item{}
+.ai-item-label{font-size:11px;color:var(--text3);margin-bottom:4px;}
+.ai-item-val{font-size:14px;font-weight:500;color:var(--text);}
+.ai-item-val.hot{color:var(--orange);}
+.guarantee{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(249,115,22,0.08);
+  border:1px solid rgba(249,115,22,0.2);
+  border-radius:var(--radius-sm);
+  padding:12px 16px;
+  font-size:13px;color:var(--text2);
+}
+.guarantee strong{color:var(--orange);}
+
+/* ─── Center cards ─── */
+.centers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.center-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:16px;
+  cursor:pointer;
+  transition:all 0.18s;
+}
+.center-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.center-card.sel{border-color:rgba(249,115,22,0.5);background:rgba(249,115,22,0.04);}
+.center-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.center-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);}
+.center-type{font-size:11px;color:var(--text3);margin-top:2px;}
+.status-pill{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;letter-spacing:0.5px;white-space:nowrap;}
+.pill-high{background:rgba(239,68,68,0.15);color:#F87171;border:1px solid rgba(239,68,68,0.2);}
+.pill-med{background:rgba(245,158,11,0.15);color:#FCD34D;border:1px solid rgba(245,158,11,0.2);}
+.pill-low{background:rgba(34,197,94,0.15);color:#4ADE80;border:1px solid rgba(34,197,94,0.2);}
+.crowd-bar-wrap{background:var(--surface3);border-radius:4px;height:5px;margin-bottom:10px;}
+.crowd-bar{height:5px;border-radius:4px;transition:width 0.6s ease;}
+.bar-high{background:linear-gradient(90deg,#EF4444,#F97316);}
+.bar-med{background:linear-gradient(90deg,#F59E0B,#EAB308);}
+.bar-low{background:linear-gradient(90deg,#22C55E,#14B8A6);}
+.center-stats{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);}
+.center-stats strong{color:var(--text2);font-weight:500;}
+.center-tip{
+  margin-top:10px;padding:8px 10px;
+  background:rgba(249,115,22,0.07);border-radius:var(--radius-sm);
+  font-size:11px;color:var(--orange);display:flex;align-items:center;gap:6px;
+}
+.center-tip-good{background:rgba(34,197,94,0.07);color:#4ADE80;}
+
+/* ─── Alert items ─── */
+.alert-list{display:flex;flex-direction:column;gap:8px;}
+.alert-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:12px 14px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--surface);
+  font-size:13px;
+}
+.alert-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.alert-text{color:var(--text);flex:1;}
+.alert-text small{display:block;color:var(--text3);font-size:11px;margin-top:3px;}
+.alert-anom{border-color:rgba(239,68,68,0.2);background:rgba(239,68,68,0.05);}
+.alert-succ{border-color:rgba(34,197,94,0.2);background:rgba(34,197,94,0.05);}
+.alert-info{border-color:rgba(59,130,246,0.2);background:rgba(59,130,246,0.05);}
+
+/* ─── Send form ─── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.field label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:6px;}
+.field select,.field input{
+  width:100%;padding:10px 12px;font-size:13px;
+  background:var(--surface3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);
+  outline:none;transition:border-color 0.15s;
+  font-family:'DM Sans',sans-serif;
+}
+.field select:focus,.field input:focus{border-color:var(--orange);}
+.field select option{background:var(--surface3);}
+.preview-box{
+  background:var(--surface3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:14px;
+  font-size:13px;color:var(--text);line-height:1.7;
+  margin-bottom:14px;
+}
+.preview-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;}
+.send-btn{
+  width:100%;padding:12px;
+  background:linear-gradient(135deg,#F97316,#EA580C);
+  border:none;border-radius:var(--radius-sm);
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#fff;
+  cursor:pointer;transition:all 0.18s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 20px rgba(249,115,22,0.3);
+}
+.send-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(249,115,22,0.4);}
+.send-btn:active{transform:translateY(0);box-shadow:0 2px 12px rgba(249,115,22,0.25);}
+.send-success{
+  display:none;margin-top:12px;padding:12px 14px;
+  background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);
+  border-radius:var(--radius-sm);font-size:13px;color:#4ADE80;
+  align-items:center;gap:10px;
+}
+
+/* ─── Prediction table ─── */
+.pred-table{width:100%;border-collapse:collapse;font-size:13px;}
+.pred-table th{
+  text-align:left;padding:8px 12px;
+  font-size:10px;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:0.8px;
+  border-bottom:1px solid var(--border);
+}
+.pred-table td{padding:11px 12px;border-bottom:1px solid rgba(31,45,68,0.5);color:var(--text2);}
+.pred-table tr:last-child td{border-bottom:none;}
+.pred-table tbody tr:hover td{background:rgba(255,255,255,0.02);color:var(--text);}
+.acc-pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;}
+.acc-high{background:rgba(34,197,94,0.12);color:#4ADE80;border:1px solid rgba(34,197,94,0.2);}
+.acc-med{background:rgba(245,158,11,0.12);color:#FCD34D;border:1px solid rgba(245,158,11,0.2);}
+
+/* ─── Stat cards (analytics) ─── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;
+  text-align:center;
+}
+.stat-big{font-family:'Syne',sans-serif;font-size:40px;font-weight:800;color:var(--text);line-height:1;}
+.stat-unit{font-size:16px;color:var(--text3);}
+.stat-label{font-size:12px;color:var(--text3);margin-top:6px;}
+.stat-arrow{font-size:12px;margin-top:4px;}
+
+/* ─── Citizen portal ─── */
+.citizen-wrap{max-width:520px;}
+.citizen-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:22px;margin-bottom:16px;
+}
+.citizen-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.citizen-desc{font-size:13px;color:var(--text3);margin-bottom:16px;}
+.channel-btns{display:flex;gap:8px;margin-bottom:16px;}
+.ch-btn{
+  flex:1;padding:12px 8px;text-align:center;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);cursor:pointer;
+  font-size:13px;color:var(--text2);transition:all 0.18s;
+}
+.ch-btn:hover{border-color:var(--border2);color:var(--text);}
+.ch-btn.sel{background:var(--orange-glow);border-color:rgba(249,115,22,0.4);color:var(--orange);}
+.ch-icon{font-size:22px;display:block;margin-bottom:5px;}
+.lang-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+.lang-chip{
+  padding:5px 12px;border-radius:99px;font-size:12px;
+  background:var(--surface2);border:1px solid var(--border);
+  cursor:pointer;color:var(--text3);transition:all 0.15s;
+}
+.lang-chip:hover{border-color:var(--border2);color:var(--text2);}
+.lang-chip.sel{background:var(--orange-glow);border-color:rgba(249,115,22,0.4);color:var(--orange);}
+.sms-preview{
+  background:var(--surface3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:16px;
+  font-size:13px;color:var(--text);line-height:1.7;
+}
+.sms-header{font-size:10px;color:var(--text3);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:8px;}
+.voucher-box{
+  display:flex;align-items:center;gap:14px;
+  background:rgba(249,115,22,0.06);
+  border:1px solid rgba(249,115,22,0.2);
+  border-radius:var(--radius);padding:16px;margin-top:16px;
+}
+.voucher-icon{font-size:28px;flex-shrink:0;}
+.voucher-text{font-size:13px;color:var(--text2);}
+.voucher-text strong{display:block;font-size:15px;color:var(--orange);font-family:'Syne',sans-serif;margin-bottom:2px;}
+.sim-result{
+  background:var(--surface3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:16px;
+  font-size:13px;color:var(--text);line-height:1.7;
+  margin-top:12px;
+}
+
+/* ─── Chart wrapper ─── */
+.chart-container{position:relative;width:100%;}
+
+/* ─── Anomaly row ─── */
+.anomaly-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px;}
+.anom-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px;
+}
+.anom-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.anom-desc{font-size:12px;color:var(--text3);line-height:1.5;}
+.anom-badge{font-size:9px;padding:2px 6px;border-radius:99px;font-weight:700;}
+.badge-red{background:rgba(239,68,68,0.15);color:#F87171;}
+.badge-green{background:rgba(34,197,94,0.15);color:#4ADE80;}
+.badge-blue{background:rgba(59,130,246,0.15);color:#93C5FD;}
+
+/* ─── Mobile hamburger ─── */
+.hamburger{display:none;background:none;border:none;color:var(--text);cursor:pointer;padding:4px;}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);transition:transform 0.25s;}
+  .sidebar.open{transform:none;}
+  .main{margin-left:0;}
+  .hamburger{display:flex;}
+  .metrics-grid{grid-template-columns:repeat(2,1fr);}
+  .ai-grid{grid-template-columns:1fr 1fr;}
+  .centers-grid{grid-template-columns:1fr 1fr;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .anomaly-cards{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+  .grid-2{grid-template-columns:1fr;}
+}
+/* ─── Groq Modal ─── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:1000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);}
+.modal-box{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:30px;width:440px;max-width:92vw;}
+.modal-box h3{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px;color:var(--text);}
+.modal-box p{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.6;}
+.modal-inp{width:100%;padding:10px 12px;background:var(--surface3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-size:13px;outline:none;font-family:'DM Sans',sans-serif;margin-bottom:10px;}
+.modal-inp:focus{border-color:var(--orange);}
+.modal-btn-primary{width:100%;padding:11px;background:linear-gradient(135deg,#F97316,#EA580C);border:none;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#fff;cursor:pointer;}
+.modal-btn-primary:hover{opacity:0.9;}
+.modal-btn-sec{width:100%;padding:9px;background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;margin-top:8px;}
+.api-status-bar{display:flex;align-items:center;gap:8px;font-size:12px;padding:7px 12px;border-radius:var(--radius-sm);margin-bottom:16px;}
+.api-ok{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.2);color:#4ADE80;}
+.api-no{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);color:#F87171;}
+.topbar-key-btn{display:flex;align-items:center;gap:6px;padding:5px 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;color:var(--text2);cursor:pointer;transition:all 0.15s;}
+.topbar-key-btn:hover{border-color:var(--orange);color:var(--orange);}
+/* ─── Chat Page ─── */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 180px);min-height:400px;}
+.chat-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:4px 0 16px;}
+.chat-msg{display:flex;gap:12px;align-items:flex-start;animation:fadeIn 0.2s ease;}
+.chat-msg.user{flex-direction:row-reverse;}
+.chat-bubble{max-width:78%;padding:12px 16px;border-radius:var(--radius);font-size:13px;line-height:1.65;}
+.chat-msg.ai .chat-bubble{background:var(--surface2);border:1px solid var(--border);color:var(--text);}
+.chat-msg.user .chat-bubble{background:linear-gradient(135deg,#F97316,#EA580C);color:#fff;}
+.chat-avatar{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.chat-msg.ai .chat-avatar{background:var(--orange-glow);border:1px solid rgba(249,115,22,0.3);}
+.chat-msg.user .chat-avatar{background:var(--surface3);border:1px solid var(--border);}
+.chat-input-row{display:flex;gap:10px;padding-top:14px;border-top:1px solid var(--border);}
+.chat-input{flex:1;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;outline:none;font-family:'DM Sans',sans-serif;}
+.chat-input:focus{border-color:var(--orange);}
+.chat-send{padding:11px 20px;background:linear-gradient(135deg,#F97316,#EA580C);border:none;border-radius:var(--radius-sm);color:#fff;cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;font-size:13px;white-space:nowrap;}
+.chat-send:disabled{opacity:0.5;cursor:not-allowed;}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}
+.chip{padding:6px 14px;background:var(--surface);border:1px solid var(--border);border-radius:99px;font-size:12px;color:var(--text2);cursor:pointer;transition:all 0.15s;}
+.chip:hover{border-color:rgba(249,115,22,0.5);color:var(--orange);}
+.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--text3);animation:blink 1.2s infinite;margin-right:2px;}
+.typing span:nth-child(2){animation-delay:0.2s;}.typing span:nth-child(3){animation-delay:0.4s;}
+@keyframes blink{0%,80%,100%{opacity:0;}40%{opacity:1;}}
+.ai-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:var(--orange-glow);border:1px solid rgba(249,115,22,0.3);border-radius:var(--radius-sm);font-size:12px;color:var(--orange);cursor:pointer;font-weight:600;transition:all 0.15s;margin-top:10px;}
+.ai-btn:hover{background:rgba(249,115,22,0.2);}
+.ai-btn:disabled{opacity:0.5;cursor:not-allowed;}
+/* ─── Auth ─── */
+.auth-overlay{position:fixed;inset:0;z-index:3000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;}
+.auth-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:36px;width:480px;max-width:100%;position:relative;overflow:hidden;margin:auto;}
+.auth-card::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,0.12) 0%,transparent 70%);pointer-events:none;}
+.auth-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+.auth-logo .logo-mark{margin-bottom:0;width:42px;height:42px;font-size:17px;}
+.auth-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);margin-bottom:6px;}
+.auth-sub{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.55;}
+.auth-field{margin-bottom:13px;}
+.auth-field label{display:block;font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:5px;}
+.auth-field input,.auth-field select{width:100%;padding:10px 13px;background:var(--surface3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;outline:none;font-family:'DM Sans',sans-serif;transition:border-color 0.15s;}
+.auth-field input:focus,.auth-field select:focus{border-color:var(--orange);}
+.auth-field select option{background:var(--surface3);}
+.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.auth-btn{width:100%;padding:13px;background:linear-gradient(135deg,#F97316,#EA580C);border:none;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#fff;cursor:pointer;margin-top:4px;box-shadow:0 4px 20px rgba(249,115,22,0.3);transition:all 0.15s;}
+.auth-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(249,115,22,0.4);}
+.auth-btn:disabled{opacity:0.55;cursor:not-allowed;transform:none;}
+.auth-switch{text-align:center;margin-top:16px;font-size:13px;color:var(--text3);}
+.auth-switch a{color:var(--orange);cursor:pointer;font-weight:600;}
+.auth-switch a:hover{text-decoration:underline;}
+.auth-err{font-size:12px;color:#F87171;margin-top:6px;min-height:18px;}
+.auth-ok{color:#4ADE80;}
+.otp-row{display:flex;gap:10px;justify-content:center;margin:20px 0;}
+.otp-box{width:50px;height:58px;text-align:center;font-size:24px;font-weight:800;font-family:'Syne',sans-serif;background:var(--surface3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);outline:none;transition:border-color 0.15s;}
+.otp-box:focus{border-color:var(--orange);}
+.auth-step{display:none;}
+.auth-step.show{display:block;}
+</style>
+</head>
+<body>
+<!-- ═══ AUTH OVERLAY ═══ -->
+<div id="authOverlay" class="auth-overlay">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-mark">Q0</div>
+      <div><div class="logo-text">Q-Zero</div><div class="logo-sub">AI Queue Elimination</div></div>
+    </div>
+
+    <!-- Login -->
+    <div class="auth-step show" id="stepLogin">
+      <div class="auth-title">Welcome back 👋</div>
+      <div class="auth-sub">Sign in to access the Q-Zero Command Center, Salem TN</div>
+      <div class="auth-field"><label>Email Address</label><input type="email" id="loginEmail" placeholder="you@example.com"/></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div id="loginErr" class="auth-err"></div>
+      <button class="auth-btn" onclick="doLogin()">Sign In →</button>
+      <div class="auth-switch">No account? <a onclick="authShow('stepRegister')">Register here</a></div>
+    </div>
+
+    <!-- Register -->
+    <div class="auth-step" id="stepRegister">
+      <div class="auth-title">Create account 🏛️</div>
+      <div class="auth-sub">Join Q-Zero to manage government service queues smarter</div>
+      <div class="auth-grid">
+        <div class="auth-field"><label>Full Name</label><input type="text" id="regName" placeholder="Dilip Kumar"/></div>
+        <div class="auth-field"><label>Age</label><input type="number" id="regAge" placeholder="28" min="18" max="100"/></div>
+      </div>
+      <div class="auth-field">
+        <label>State</label>
+        <select id="regState">
+          <option value="">Select state</option>
+          <option>Tamil Nadu</option><option>Maharashtra</option><option>Karnataka</option>
+          <option>Andhra Pradesh</option><option>Telangana</option><option>Kerala</option>
+          <option>Gujarat</option><option>Rajasthan</option><option>Uttar Pradesh</option>
+          <option>West Bengal</option><option>Punjab</option><option>Delhi</option>
+          <option>Madhya Pradesh</option><option>Bihar</option><option>Other</option>
+        </select>
+      </div>
+      <div class="auth-field"><label>Email Address</label><input type="email" id="regEmail" placeholder="you@example.com"/></div>
+      <div class="auth-field"><label>Mobile Number</label><input type="tel" id="regMobile" placeholder="9876543210" maxlength="10"/></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="regPass" placeholder="Min. 6 characters"/></div>
+      <div id="regErr" class="auth-err"></div>
+      <button class="auth-btn" id="regBtn" onclick="doRegister()">Send Verification Code →</button>
+      <div class="auth-switch">Have an account? <a onclick="authShow('stepLogin')">Sign in</a></div>
+    </div>
+
+    <!-- OTP -->
+    <div class="auth-step" id="stepOTP">
+      <div class="auth-title">Verify your email 📧</div>
+      <div class="auth-sub" id="otpSub">Enter the 6-digit code sent to your email</div>
+      <div class="otp-row">
+        <input class="otp-box" id="o1" maxlength="1" oninput="otpFwd(this,'o2')"/>
+        <input class="otp-box" id="o2" maxlength="1" oninput="otpFwd(this,'o3')" onkeydown="otpBk(event,this,'o1')"/>
+        <input class="otp-box" id="o3" maxlength="1" oninput="otpFwd(this,'o4')" onkeydown="otpBk(event,this,'o2')"/>
+        <input class="otp-box" id="o4" maxlength="1" oninput="otpFwd(this,'o5')" onkeydown="otpBk(event,this,'o3')"/>
+        <input class="otp-box" id="o5" maxlength="1" oninput="otpFwd(this,'o6')" onkeydown="otpBk(event,this,'o4')"/>
+        <input class="otp-box" id="o6" maxlength="1" oninput="otpFwd(this,null)" onkeydown="otpBk(event,this,'o5')"/>
+      </div>
+      <div id="otpErr" class="auth-err" style="text-align:center;"></div>
+      <button class="auth-btn" onclick="verifyOTP()">Verify &amp; Enter Q-Zero →</button>
+      <div class="auth-switch"><a onclick="resendOTP()">Resend code</a> &nbsp;·&nbsp; <a onclick="authShow('stepRegister')">Change email</a></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="app">
+
+<!-- ─── SIDEBAR ─── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">Q0</div>
+    <div class="logo-text">Q-Zero</div>
+    <div class="logo-sub">AI Queue Elimination</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Command</div>
+    <a class="nav-item active" onclick="showPage('dashboard',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Live Dashboard
+    </a>
+    <a class="nav-item" onclick="showPage('predict',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6v6l4 2"/></svg>
+      AI Predictions
+      <span class="nav-badge">3</span>
+    </a>
+    <a class="nav-item" onclick="showPage('notify',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+      Send Alerts
+    </a>
+    <div class="nav-section-label">Insights</div>
+    <a class="nav-item" onclick="showPage('analytics',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      Analytics
+    </a>
+    <div class="nav-section-label">AI & Experience</div>
+    <a class="nav-item" onclick="showPage('chat',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Groq AI Chat
+    </a>
+    <a class="nav-item" onclick="showPage('citizen',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Citizen View
+    </a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      <div>
+        <div style="font-size:12px;color:var(--text2);font-weight:500;">System Live</div>
+        <div style="font-size:10px;color:var(--text3);">Salem, Tamil Nadu</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ─── MAIN ─── -->
+<main class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="topbar-title" id="topbarTitle">Live Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-time" id="liveClock">--:-- --</span>
+      <span class="topbar-city">📍 Salem, TN</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════════════════════════════════════
+         PAGE: DASHBOARD
+    ══════════════════════════════════════════ -->
+    <div id="page-dashboard" class="page active">
+      <div class="section-header">
+        <h2>Live Command Center</h2>
+        <p>Real-time crowd monitoring across 12 government centers · Updated every 30 sec</p>
+      </div>
+
+      <!-- Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-icon" style="background:rgba(249,115,22,0.12);">🏛️</div>
+          <div class="metric-label">Total Crowds Now</div>
+          <div class="metric-value" id="m-crowd">847</div>
+          <div class="metric-sub sub-muted">across 12 centers</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="background:rgba(34,197,94,0.12);">⏱️</div>
+          <div class="metric-label">Avg Wait Time</div>
+          <div class="metric-value" style="color:var(--green);">12 min</div>
+          <div class="metric-sub sub-green">↓ 73% from 45 min</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="background:rgba(59,130,246,0.12);">📲</div>
+          <div class="metric-label">Alerts Sent Today</div>
+          <div class="metric-value" id="m-alerts">3,284</div>
+          <div class="metric-sub sub-muted">WhatsApp + SMS + IVR</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="background:rgba(245,158,11,0.12);">🛡️</div>
+          <div class="metric-label">Anomalies Detected</div>
+          <div class="metric-value" style="color:var(--amber);">2</div>
+          <div class="metric-sub sub-orange">Isolation Forest active</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon" style="background:rgba(20,184,166,0.12);">🌿</div>
+          <div class="metric-label">CO₂ Saved Today</div>
+          <div class="metric-value" style="color:var(--teal);">247</div>
+          <div class="metric-sub sub-muted">kg less emissions</div>
+        </div>
+      </div>
+
+      <!-- AI Recommendation -->
+      <div class="ai-rec">
+        <div class="ai-rec-header">
+          <div>
+            <div class="ai-badge"><div class="ai-badge-dot"></div> AI ACTIVE</div>
+          </div>
+          <div style="flex:1;margin-left:4px;">
+            <div class="ai-title" id="aiRecTitle">Smart Crowd Redirect — Live Recommendation</div>
+            <div class="ai-conf" id="aiRecConf">LSTM model · 91.3% confidence · Updated 2 min ago</div>
+          </div>
+        </div>
+        <div class="ai-grid">
+          <div class="ai-item">
+            <div class="ai-item-label">Surge predicted at</div>
+            <div class="ai-item-val hot">Ration Shop #12 · 11:30 AM</div>
+          </div>
+          <div class="ai-item">
+            <div class="ai-item-label">Expected crowd</div>
+            <div class="ai-item-val">~118 people (Critical)</div>
+          </div>
+          <div class="ai-item">
+            <div class="ai-item-label">Best alternate center</div>
+            <div class="ai-item-val hot">Shop #7 — 1.2 km away</div>
+          </div>
+          <div class="ai-item">
+            <div class="ai-item-label">Current crowd at #7</div>
+            <div class="ai-item-val" style="color:var(--green);">8 people · 4 min wait</div>
+          </div>
+        </div>
+        <div class="guarantee">
+          🎟️ <span><strong>10-minute service guarantee</strong> — Citizens who follow this suggestion get priority service or a ₹20 voucher if wait exceeds 10 min</span>
+        </div>
+        <button class="ai-btn" id="refreshRecBtn" onclick="refreshAIRec()">🤖 Refresh with Groq AI</button>
+      </div>
+
+      <!-- Chart + Centers -->
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">24-Hour Crowd Forecast — Shop #12</div>
+              <div class="card-sub">Predicted vs Actual · LSTM model</div>
+            </div>
+            <div style="display:flex;gap:10px;font-size:11px;color:var(--text3);">
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--orange);margin-right:4px;"></span>Predicted</span>
+              <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--teal);margin-right:4px;"></span>Actual</span>
+            </div>
+          </div>
+          <div class="chart-container" style="height:200px;">
+            <canvas id="forecastChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Live Alert Delivery</div>
+              <div class="card-sub">Channel breakdown today</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:20px;">
+            <div class="chart-container" style="height:160px;width:160px;flex-shrink:0;">
+              <canvas id="donutChart"></canvas>
+            </div>
+            <div style="font-size:13px;display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--orange);display:inline-block;"></span><span style="color:var(--text2);">WhatsApp — <strong style="color:var(--text);">1,477</strong></span></div>
+              <div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--teal);display:inline-block;"></span><span style="color:var(--text2);">Voice IVR — <strong style="color:var(--text);">1,148</strong></span></div>
+              <div style="display:flex;align-items:center;gap:8px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--blue);display:inline-block;"></span><span style="color:var(--text2);">SMS — <strong style="color:var(--text);">659</strong></span></div>
+              <div style="margin-top:4px;padding:8px;background:var(--surface3);border-radius:var(--radius-sm);font-size:11px;color:var(--text3);">
+                89% adherence rate · 342 redirects today
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center cards -->
+      <div class="card-title" style="margin-bottom:12px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);">Live Center Status — Click to select</div>
+      <div class="centers-grid" id="centersGrid"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: AI PREDICTIONS
+    ══════════════════════════════════════════ -->
+    <div id="page-predict" class="page">
+      <div class="section-header">
+        <h2>AI Prediction Engine</h2>
+        <p>LSTM forecasting · Isolation Forest anomaly detection · Reinforcement Learning slot optimizer</p>
+      </div>
+
+      <div class="anomaly-cards">
+        <div class="anom-card" style="border-color:rgba(239,68,68,0.25);background:rgba(239,68,68,0.04);">
+          <div class="anom-title">🔴 <span>Anomaly Detected</span> <span class="anom-badge badge-red">LIVE</span></div>
+          <div class="anom-desc">Isolation Forest flagged Ration Shop #3 at 9:15 AM — unusual surge (87% confidence). Likely stock arrival or rumour spread.</div>
+        </div>
+        <div class="anom-card" style="border-color:rgba(34,197,94,0.25);background:rgba(34,197,94,0.04);">
+          <div class="anom-title">✅ <span>RL Optimizer Active</span> <span class="anom-badge badge-green">OK</span></div>
+          <div class="anom-desc">PPO agent re-routed 342 citizens to alternate centers. Peak crowd at Shop #12 dropped from 120 → 55 people.</div>
+        </div>
+        <div class="anom-card" style="border-color:rgba(59,130,246,0.25);background:rgba(59,130,246,0.04);">
+          <div class="anom-title">🧠 <span>LSTM Updated</span> <span class="anom-badge badge-blue">91.3%</span></div>
+          <div class="anom-desc">Model retrained with today's data. Rain forecast at 3 PM factored in — afternoon predictions adjusted down 18%.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Tomorrow's Hourly Crowd Forecast</div>
+            <div class="card-sub">Select a center to view LSTM prediction</div>
+          </div>
+          <select id="predCenterSelect" onchange="updatePredChart()" style="font-size:12px;padding:6px 10px;background:var(--surface3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);cursor:pointer;">
+            <option>Ration Shop #12</option>
+            <option>Ration Shop #7</option>
+            <option>PHC Hospital OPD</option>
+            <option>Passport Office</option>
+            <option>Aadhaar Center</option>
+          </select>
+        </div>
+        <div class="chart-container" style="height:240px;">
+          <canvas id="predChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Prediction Accuracy Log — Last 7 Days</div>
+        </div>
+        <table class="pred-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Center</th>
+              <th>Predicted</th>
+              <th>Actual</th>
+              <th>MAPE</th>
+              <th>Accuracy</th>
+            </tr>
+          </thead>
+          <tbody id="predTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: SEND ALERTS
+    ══════════════════════════════════════════ -->
+    <div id="page-notify" class="page">
+      <div class="section-header">
+        <h2>Send Citizen Alerts</h2>
+        <p>Proactively notify citizens via WhatsApp, SMS, or Voice IVR in their preferred language</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:16px;">✉️ Compose Alert</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Surge center</label>
+              <select id="alertCenter" onchange="updateAlertPreview()">
+                <option>Ration Shop #12 — 118 people (Critical)</option>
+                <option>PHC Hospital OPD — 95 patients (High)</option>
+                <option>Passport Office — 67 visitors (Medium)</option>
+                <option>Aadhaar Center — 88 people (High)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Redirect to</label>
+              <select id="alertAlt" onchange="updateAlertPreview()">
+                <option>Shop #7 — 8 people, 1.2 km away</option>
+                <option>Shop #3 — 14 people, 1.8 km away</option>
+                <option>PHC Fairlands — 22 patients, 2.1 km</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Suggested visit time</label>
+              <select id="alertTime" onchange="updateAlertPreview()">
+                <option>2:30 PM (optimal window)</option>
+                <option>3:00 PM (low crowd)</option>
+                <option>4:15 PM (very low crowd)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Alert channel</label>
+              <select id="alertChannel" onchange="updateAlertPreview()">
+                <option>WhatsApp</option>
+                <option>SMS</option>
+                <option>Voice IVR (local language)</option>
+                <option>All channels</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Language</label>
+              <select id="alertLang" onchange="updateAlertPreview()">
+                <option>Tamil</option>
+                <option>English</option>
+                <option>Hindi</option>
+                <option>Telugu</option>
+                <option>Marathi</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Target citizens</label>
+              <select>
+                <option>All registered (1,247)</option>
+                <option>Shevapet area only (342)</option>
+                <option>Suramangalam area (489)</option>
+              </select>
+            </div>
+          </div>
+          <div class="preview-box">
+            <div class="preview-label">Message preview</div>
+            <div id="alertPreview">🔔 <strong>Q-Zero Alert:</strong> Ration Shop #12 will be crowded (118+ people) at 11 AM tomorrow.<br>✅ Visit <strong>Shop #7</strong> (1.2 km) at <strong>2:30 PM</strong> — only 8 people now.<br>⏱️ 10-minute service guarantee or ₹20 voucher.</div>
+          </div>
+          <button class="ai-btn" id="genAlertBtn" onclick="generateAlertWithAI()" style="width:100%;justify-content:center;margin-bottom:8px;">✨ Generate Message with Groq AI</button>
+          <button class="send-btn" onclick="sendAlert()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Send Alert to Citizens
+          </button>
+          <div class="send-success" id="sendSuccess" style="display:flex;">
+            ✅ <span id="sendSuccessText">Alert queued! Sending to 1,247 citizens via WhatsApp.</span>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-title" style="margin-bottom:14px;">📋 Recent Alerts Sent</div>
+            <div class="alert-list" id="recentAlerts"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px;">📊 Today's Alert Stats</div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                <span style="color:var(--text2);">Total sent</span>
+                <strong style="color:var(--text);">3,284</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                <span style="color:var(--text2);">Adherence rate</span>
+                <strong style="color:var(--green);">89%</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                <span style="color:var(--text2);">Vouchers issued</span>
+                <strong style="color:var(--orange);">47 (₹940)</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+                <span style="color:var(--text2);">Citizen hours saved</span>
+                <strong style="color:var(--teal);">375+ hrs</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: ANALYTICS
+    ══════════════════════════════════════════ -->
+    <div id="page-analytics" class="page">
+      <div class="section-header">
+        <h2>Impact Analytics</h2>
+        <p>Measuring Q-Zero's real-world impact across Salem, Tamil Nadu</p>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">Avg wait time</div>
+          <div class="stat-big">12 <span class="stat-unit">min</span></div>
+          <div class="stat-arrow sub-green">↓ 73% from 45 min</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">Peak crowd drop</div>
+          <div class="stat-big">54<span class="stat-unit">%</span></div>
+          <div class="stat-arrow sub-green">120 → 55 people</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">Hours saved / city / day</div>
+          <div class="stat-big">375<span class="stat-unit">+</span></div>
+          <div class="stat-arrow" style="color:var(--teal);">citizen hours</div>
+        </div>
+        <div class="stat-card">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">Daily wage saved</div>
+          <div class="stat-big">₹<span style="font-size:28px;">250</span></div>
+          <div class="stat-arrow sub-green">per citizen per visit</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Before vs After — Wait Times</div>
+          </div>
+          <div class="chart-container" style="height:220px;">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Weekly Citizen Hours Saved</div>
+          </div>
+          <div class="chart-container" style="height:220px;">
+            <canvas id="hoursChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">7-Day Performance Summary</div>
+        </div>
+        <div class="chart-container" style="height:200px;">
+          <canvas id="weekChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: CITIZEN VIEW
+    ══════════════════════════════════════════ -->
+    <div id="page-citizen" class="page">
+      <div class="section-header">
+        <h2>Citizen Portal</h2>
+        <p>Experience Q-Zero as an Indian citizen — no app download required, works on any phone</p>
+      </div>
+      <div class="citizen-wrap">
+        <div class="citizen-card">
+          <div class="citizen-title">How would you like to receive alerts?</div>
+          <div class="citizen-desc">Q-Zero works on any phone — smartphone or basic feature phone with no internet</div>
+          <div class="channel-btns">
+            <div class="ch-btn sel" onclick="selectChannel(this,'whatsapp')">
+              <span class="ch-icon">💬</span>WhatsApp
+            </div>
+            <div class="ch-btn" onclick="selectChannel(this,'sms')">
+              <span class="ch-icon">📱</span>SMS
+            </div>
+            <div class="ch-btn" onclick="selectChannel(this,'voice')">
+              <span class="ch-icon">📞</span>Voice IVR
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Choose your language</div>
+          <div class="lang-row" id="langRow">
+            <span class="lang-chip sel" onclick="selectLang(this)">தமிழ் (Tamil)</span>
+            <span class="lang-chip" onclick="selectLang(this)">English</span>
+            <span class="lang-chip" onclick="selectLang(this)">हिंदी</span>
+            <span class="lang-chip" onclick="selectLang(this)">తెలుగు</span>
+            <span class="lang-chip" onclick="selectLang(this)">मराठी</span>
+            <span class="lang-chip" onclick="selectLang(this)">বাংলা</span>
+          </div>
+          <div class="sms-preview" id="citizenPreview">
+            <div class="sms-header">Sample alert — Tamil · WhatsApp</div>
+            🔔 <strong>Q-Zero அறிவிப்பு:</strong> ரேஷன் கடை #12 நாளை காலை 11 மணிக்கு மிகவும் நெரிசலாக இருக்கும் (118+ பேர்).<br><br>
+            ✅ <strong>கடை #7</strong> (1.2 கி.மீ தொலைவு) பிற்பகல் <strong>2:30 மணிக்கு</strong> செல்லுங்கள் — தற்போது 8 பேர் மட்டுமே உள்ளனர்.<br><br>
+            ⏱️ 10 நிமிட சேவை உத்தரவாதம் — இல்லையேல் ₹20 குப்பன் உடனே கிடைக்கும்.
+          </div>
+        </div>
+
+        <div class="citizen-card">
+          <div class="citizen-title">Simulate: What time should I visit?</div>
+          <div class="citizen-desc">Enter your nearest center and planned time — get an AI-powered recommendation instantly</div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>Which center do you want to visit?</label>
+            <select id="simCenter" onchange="runSim()">
+              <option>Ration Shop #12 — Shevapet</option>
+              <option>PHC Hospital OPD — Suramangalam</option>
+              <option>Passport Office — Junction</option>
+              <option>Aadhaar Center — Ammapet</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:12px;">
+            <label>When are you planning to go?</label>
+            <select id="simTime" onchange="runSim()">
+              <option>Morning (9–11 AM)</option>
+              <option>Late morning (11 AM–1 PM)</option>
+              <option>Afternoon (2–4 PM)</option>
+              <option>Evening (4–6 PM)</option>
+            </select>
+          </div>
+          <button class="ai-btn" id="simAiBtn" onclick="runSimWithAI()" style="margin-bottom:10px;">🤖 Ask Groq AI</button>
+          <div class="sim-result" id="simResult">
+            ⚠️ <strong>Caution:</strong> Ration Shop #12 is predicted to have <strong>118 people</strong> at 11 AM — a 45+ min wait.<br><br>
+            ✅ <strong>Better option:</strong> Visit at <strong>2:30 PM</strong> (only 22 expected), or go to <strong>Shop #7</strong> (1.2 km) right now with just 8 people.<br><br>
+            💡 Follow this suggestion for the <strong>10-minute service guarantee</strong>.
+          </div>
+        </div>
+
+        <div class="voucher-box">
+          <span class="voucher-icon">🎟️</span>
+          <div class="voucher-text">
+            <strong>₹20 Voucher Guarantee</strong>
+            Follow Q-Zero's recommendation and wait more than 10 minutes? You receive ₹20 instantly via SMS — no questions asked. Builds trust, drives adoption.
+          </div>
+        </div>
+
+        <div class="citizen-card" style="margin-top:16px;">
+          <div class="citizen-title">📞 Voice IVR Menu (Feature Phones)</div>
+          <div class="citizen-desc">For citizens with basic phones — no internet, no reading required</div>
+          <div style="background:var(--surface3);border-radius:var(--radius-sm);padding:16px;font-size:13px;color:var(--text);line-height:2;border:1px solid var(--border);">
+            <div style="color:var(--text3);font-size:11px;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">IVR Script (Tamil)</div>
+            📞 <em>"வணக்கம். Q-Zero-ல் அழைத்தற்கு நன்றி."</em><br>
+            <strong style="color:var(--orange);">Press 1</strong> — Best time to visit your nearest center<br>
+            <strong style="color:var(--orange);">Press 2</strong> — Find alternate center with less crowd<br>
+            <strong style="color:var(--orange);">Press 3</strong> — Register for WhatsApp/SMS alerts<br>
+            <strong style="color:var(--orange);">Press 0</strong> — Repeat this menu
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: AI CHAT ══ -->
+    <div id="page-chat" class="page">
+      <div class="section-header">
+        <h2>Groq AI Assistant</h2>
+        <p>Ask anything about crowd management — powered by Groq LLaMA 3.3 70B</p>
+      </div>
+      <div id="chatApiStatus" class="api-status-bar api-ok">🟢 Groq LLaMA 3.3 70B — Active</div>
+      <div class="chip-row">
+        <span class="chip" onclick="useChip(this)">🔍 Which center has highest crowd?</span>
+        <span class="chip" onclick="useChip(this)">📊 Analyze today's anomalies</span>
+        <span class="chip" onclick="useChip(this)">💡 How to reduce wait at PHC OPD?</span>
+        <span class="chip" onclick="useChip(this)">📱 Draft Tamil alert for Shop #12</span>
+        <span class="chip" onclick="useChip(this)">🗺️ Best time to visit Aadhaar Center?</span>
+        <span class="chip" onclick="useChip(this)">📈 Summarize today's performance</span>
+      </div>
+      <div class="card chat-wrap">
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-msg ai">
+            <div class="chat-avatar">🤖</div>
+            <div class="chat-bubble">வணக்கம்! I'm Q-Zero AI, powered by <strong>Groq LLaMA 3.3 70B</strong>. I can help with:<br><br>• Live crowd analysis &amp; surge predictions<br>• Multilingual citizen alert drafting<br>• Anomaly detection insights<br>• Smart redirect recommendations<br><br>Add your free Groq API key (console.groq.com) to get started!</div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" id="chatInput" type="text" placeholder="Ask about crowd data, predictions, alerts..." onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="chat-send" id="chatSendBtn" onclick="sendChat()">Send ↑</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .content -->
+</main>
+</div><!-- end .app -->
+
+
+
+<script>
+// ─── Clock ───
+function updateClock(){
+  const now=new Date();
+  let h=now.getHours(),m=now.getMinutes(),ampm=h>=12?'PM':'AM';
+  h=h%12||12;
+  document.getElementById('liveClock').textContent=`${h}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+updateClock();setInterval(updateClock,1000);
+
+// ─── Navigation ───
+const pageTitles={dashboard:'Live Dashboard',predict:'AI Predictions',notify:'Send Alerts',analytics:'Analytics',citizen:'Citizen View',chat:'Groq AI Assistant'};
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+  document.getElementById('topbarTitle').textContent=pageTitles[id]||id;
+  if(id==='analytics') initAnalytics();
+}
+
+// ─── Centers data ───
+const centers=[
+  {name:'Ration Shop #12',type:'Ration',crowd:118,cap:150,status:'high',bestTime:'2:30 PM',wait:45,alt:'Shop #7 (1.2 km)'},
+  {name:'Ration Shop #7',type:'Ration',crowd:8,cap:150,status:'low',bestTime:'Now',wait:4,alt:null},
+  {name:'Ration Shop #3',type:'Ration',crowd:55,cap:150,status:'med',bestTime:'3:00 PM',wait:18,alt:null},
+  {name:'PHC Hospital OPD',type:'Hospital',crowd:95,cap:120,status:'high',bestTime:'4:15 PM',wait:38,alt:'PHC Fairlands'},
+  {name:'Passport Office',type:'Govt Office',crowd:67,cap:100,status:'med',bestTime:'2:00 PM',wait:22,alt:null},
+  {name:'Aadhaar Center',type:'Govt Office',crowd:88,cap:120,status:'high',bestTime:'3:30 PM',wait:31,alt:null},
+];
+
+function buildCenters(){
+  const g=document.getElementById('centersGrid');
+  g.innerHTML=centers.map(c=>`
+    <div class="center-card" onclick="this.classList.toggle('sel')">
+      <div class="center-head">
+        <div>
+          <div class="center-name">${c.name}</div>
+          <div class="center-type">${c.type}</div>
+        </div>
+        <span class="status-pill pill-${c.status}">${c.status==='high'?'HIGH':c.status==='med'?'MEDIUM':'LOW'}</span>
+      </div>
+      <div class="crowd-bar-wrap">
+        <div class="crowd-bar bar-${c.status}" style="width:${Math.round(c.crowd/c.cap*100)}%"></div>
+      </div>
+      <div class="center-stats">
+        <span><strong>${c.crowd}</strong> / ${c.cap} people</span>
+        <span>~<strong>${c.wait} min</strong> wait</span>
+      </div>
+      ${c.status!=='low'
+        ?`<div class="center-tip">🕒 Best time: <strong>${c.bestTime}</strong>${c.alt?` · Redirect to ${c.alt}`:''}</div>`
+        :`<div class="center-tip center-tip-good">✅ Visit now — very low crowd</div>`}
+    </div>
+  `).join('');
+}
+buildCenters();
+
+// ─── Pred table ───
+const predRows=[
+  {d:'May 7',c:'Ration Shop #12',p:98,a:102,e:4.1,acc:'high'},
+  {d:'May 7',c:'PHC Hospital',p:88,a:95,e:7.9,acc:'high'},
+  {d:'May 6',c:'Ration Shop #3',p:44,a:55,e:25.0,acc:'med'},
+  {d:'May 6',c:'Passport Office',p:61,a:58,e:4.9,acc:'high'},
+  {d:'May 5',c:'Aadhaar Center',p:75,a:81,e:8.0,acc:'high'},
+  {d:'May 5',c:'Ration Shop #12',p:112,a:118,e:5.4,acc:'high'},
+  {d:'May 4',c:'PHC Hospital',p:90,a:87,e:3.3,acc:'high'},
+];
+document.getElementById('predTableBody').innerHTML=predRows.map(r=>`
+  <tr>
+    <td>${r.d}</td>
+    <td>${r.c}</td>
+    <td>${r.p}</td>
+    <td>${r.a}</td>
+    <td>${r.e}%</td>
+    <td><span class="acc-pill acc-${r.acc}">${r.acc==='high'?'91–96%':'~75%'}</span></td>
+  </tr>
+`).join('');
+
+// ─── Recent alerts ───
+const recentData=[
+  {txt:'Alert sent to 1,247 citizens: Avoid Shop #12 at 11 AM → go to Shop #7 at 2:30 PM',time:'10:32 AM',type:'info'},
+  {txt:'Voice IVR dispatched in Tamil to 389 feature-phone users in Shevapet',time:'10:15 AM',type:'succ'},
+  {txt:'Anomaly at Shop #3 — 88 citizens re-routed, surge contained',time:'9:20 AM',type:'anom'},
+];
+document.getElementById('recentAlerts').innerHTML=recentData.map(a=>`
+  <div class="alert-item alert-${a.type}">
+    <div class="alert-dot" style="background:${a.type==='anom'?'#EF4444':a.type==='succ'?'#22C55E':'#3B82F6'}"></div>
+    <div class="alert-text">${a.txt}<small>${a.time} today</small></div>
+  </div>
+`).join('');
+
+// ─── Charts ───
+const chartDefaults={
+  color:'#8A9BB5',
+  borderColor:'#1F2D44',
+  font:{family:"'DM Sans', sans-serif",size:11}
+};
+Chart.defaults.color=chartDefaults.color;
+Chart.defaults.borderColor=chartDefaults.borderColor;
+Chart.defaults.font=chartDefaults.font;
+
+// Forecast chart
+const hours=['6AM','7','8','9','10','11','12','1PM','2','3','4','5','6'];
+const predicted=[12,18,35,62,88,118,95,70,42,28,18,10,8];
+const actual=[10,20,38,65,85,null,null,null,null,null,null,null,null];
+new Chart(document.getElementById('forecastChart'),{
+  type:'line',
+  data:{labels:hours,datasets:[
+    {label:'Predicted',data:predicted,borderColor:'#F97316',backgroundColor:'rgba(249,115,22,0.06)',borderWidth:2,pointRadius:3,fill:true,tension:0.4},
+    {label:'Actual',data:actual,borderColor:'#14B8A6',backgroundColor:'rgba(20,184,166,0.06)',borderWidth:2,pointRadius:4,fill:false,tension:0.4},
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'},min:0,max:140}}}
+});
+
+// Donut chart
+new Chart(document.getElementById('donutChart'),{
+  type:'doughnut',
+  data:{labels:['WhatsApp','Voice IVR','SMS'],datasets:[{data:[45,35,20],backgroundColor:['#F97316','#14B8A6','#3B82F6'],borderWidth:0,borderRadius:3}]},
+  options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}
+});
+
+// Pred chart
+let predChart;
+function initPredChart(){
+  const hrs=['8AM','9','10','11','12','1PM','2','3','4','5'];
+  const data=[18,42,78,122,95,68,45,28,15,8];
+  const ctx=document.getElementById('predChart').getContext('2d');
+  predChart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:hrs,datasets:[{label:'Predicted crowd',data,backgroundColor:data.map(v=>v>100?'rgba(239,68,68,0.7)':v>60?'rgba(245,158,11,0.7)':'rgba(34,197,94,0.7)'),borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},min:0,max:150}}}
+  });
+}
+initPredChart();
+
+function updatePredChart(){
+  if(!predChart) return;
+  const center=document.getElementById('predCenterSelect').value;
+  const map={
+    'Ration Shop #12':[18,42,78,122,95,68,45,28,15,8],
+    'Ration Shop #7':[5,8,12,22,18,14,10,8,5,3],
+    'PHC Hospital OPD':[22,45,75,95,88,72,55,40,30,18],
+    'Passport Office':[10,22,45,67,58,42,35,25,18,8],
+    'Aadhaar Center':[15,35,62,88,75,55,42,30,20,10],
+  };
+  const d=map[center]||map['Ration Shop #12'];
+  predChart.data.datasets[0].data=d;
+  predChart.data.datasets[0].backgroundColor=d.map(v=>v>80?'rgba(239,68,68,0.7)':v>50?'rgba(245,158,11,0.7)':'rgba(34,197,94,0.7)');
+  predChart.update();
+}
+
+// Analytics charts (lazy)
+let analyticsInit=false;
+function initAnalytics(){
+  if(analyticsInit) return;
+  analyticsInit=true;
+  // Compare chart
+  new Chart(document.getElementById('compareChart'),{
+    type:'bar',
+    data:{
+      labels:['Ration Shops','Hospital OPD','Passport Office','Aadhaar Center'],
+      datasets:[
+        {label:'Before (min)',data:[45,52,38,40],backgroundColor:'rgba(239,68,68,0.6)',borderRadius:4},
+        {label:'After (min)',data:[12,14,10,11],backgroundColor:'rgba(34,197,94,0.6)',borderRadius:4},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#8A9BB5',font:{size:11}}}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},max:60,ticks:{callback:v=>v+' min'}}}}
+  });
+  // Hours saved chart
+  new Chart(document.getElementById('hoursChart'),{
+    type:'line',
+    data:{
+      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[{label:'Citizen hours saved',data:[310,342,375,388,395,420,375],borderColor:'#14B8A6',backgroundColor:'rgba(20,184,166,0.08)',borderWidth:2,fill:true,tension:0.4,pointRadius:4}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'},min:0}}}
+  });
+  // Week chart
+  new Chart(document.getElementById('weekChart'),{
+    type:'bar',
+    data:{
+      labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets:[
+        {label:'Alerts sent',data:[2800,3100,3284,3050,3400,2900,3200],backgroundColor:'rgba(249,115,22,0.5)',borderRadius:3},
+        {label:'Redirects',data:[280,310,342,305,340,290,320],backgroundColor:'rgba(59,130,246,0.5)',borderRadius:3},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#8A9BB5',font:{size:11}}}},
+      scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(255,255,255,0.04)'}}}}
+  });
+}
+
+// ─── Citizen portal ───
+let activeChannel='whatsapp';
+function selectChannel(el,ch){
+  document.querySelectorAll('.ch-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel'); activeChannel=ch;
+  updateCitizenPreview();
+}
+function selectLang(el){
+  document.querySelectorAll('.lang-chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  updateCitizenPreview();
+}
+function updateCitizenPreview(){
+  const lang=document.querySelector('.lang-chip.sel')?.textContent||'Tamil';
+  const ch=activeChannel;
+  const msgs={
+    tamil:`🔔 <strong>Q-Zero அறிவிப்பு:</strong> ரேஷன் கடை #12 நாளை காலை 11 மணிக்கு மிகவும் நெரிசலாக இருக்கும் (118+ பேர்).<br><br>✅ <strong>கடை #7</strong> (1.2 கி.மீ) பிற்பகல் <strong>2:30 மணிக்கு</strong> செல்லுங்கள் — தற்போது 8 பேர் மட்டுமே.<br><br>⏱️ 10 நிமிட சேவை உத்தரவாதம் — இல்லையேல் ₹20 குப்பன்.`,
+    english:`🔔 <strong>Q-Zero Alert:</strong> Ration Shop #12 will be very crowded at 11 AM tomorrow (118+ people).<br><br>✅ Visit <strong>Shop #7</strong> (1.2 km away) at <strong>2:30 PM</strong> — only 8 people there now.<br><br>⏱️ 10-minute service guarantee or ₹20 voucher.`,
+    hindi:`🔔 <strong>Q-Zero सूचना:</strong> राशन दुकान #12 कल सुबह 11 बजे बहुत भीड़ होगी (118+ लोग).<br><br>✅ <strong>दुकान #7</strong> (1.2 किमी) पर दोपहर <strong>2:30 बजे</strong> जाएं — अभी केवल 8 लोग.<br><br>⏱️ 10 मिनट सेवा गारंटी या ₹20 कूपन.`,
+    telugu:`🔔 <strong>Q-Zero హెచ్చరిక:</strong> రేషన్ షాప్ #12 రేపు ఉదయం 11 గంటలకు చాలా రద్దీగా ఉంటుంది.<br><br>✅ <strong>షాప్ #7</strong> (1.2 కి.మీ) మధ్యాహ్నం <strong>2:30</strong>కి వెళ్ళండి — ఇప్పుడు 8 మంది మాత్రమే.<br><br>⏱️ 10 నిమిషాల హామీ లేదా ₹20 వోచర్.`,
+    marathi:`🔔 <strong>Q-Zero सूचना:</strong> रेशन दुकान #12 उद्या सकाळी 11 वाजता खूप गर्दी असेल.<br><br>✅ <strong>दुकान #7</strong> (1.2 किमी) दुपारी <strong>2:30</strong> वाजता जा — आता फक्त 8 लोक.<br><br>⏱️ 10 मिनिट सेवा हमी किंवा ₹20 कूपन.`,
+    bengali:`🔔 <strong>Q-Zero বিজ্ঞপ্তি:</strong> রেশন দোকান #12 আগামীকাল সকাল 11টায় অনেক ভিড় থাকবে.<br><br>✅ <strong>দোকান #7</strong> (1.2 কিমি) দুপুর <strong>2:30টায়</strong> যান — এখন মাত্র 8 জন.<br><br>⏱️ 10 মিনিটের সেবা গ্যারান্টি বা ₹20 ভাউচার.`,
+  };
+  const keyMap={'তামিল (Tamil)':'tamil','English':'english','हिंदी':'hindi','తెలుగు':'telugu','मराठी':'marathi','বাংলা':'bengali'};
+  const key=Object.keys(keyMap).find(k=>lang.includes(k.split('(')[0].trim()))||
+    (lang.toLowerCase().includes('tam')?'tamil':lang.toLowerCase().includes('eng')?'english':'tamil');
+  const langKey=keyMap[key]||'tamil';
+  const voiceExtra=ch==='voice'?`<br><br><em style="color:var(--text3);font-size:12px;">📞 IVR: "Press 1 for best time. Press 2 for alternate center."</em>`:'';
+  document.getElementById('citizenPreview').innerHTML=
+    `<div class="sms-header">Sample alert — ${lang.split('(')[0]} · ${ch}</div>${msgs[langKey]||msgs.english}${voiceExtra}`;
+}
+
+function runSim(){
+  const center=document.getElementById('simCenter').value;
+  const time=document.getElementById('simTime').value;
+  const sims={
+    'Morning (9–11 AM)':{crowd:118,wait:45,alt:'Shop #7 (1.2 km)',altWait:4,slot:'2:30 PM',level:'high'},
+    'Late morning (11 AM–1 PM)':{crowd:95,wait:38,alt:'Shop #3 (1.8 km)',altWait:14,slot:'3:00 PM',level:'high'},
+    'Afternoon (2–4 PM)':{crowd:22,wait:8,alt:null,slot:'Now is great!',level:'low'},
+    'Evening (4–6 PM)':{crowd:10,wait:4,alt:null,slot:'Perfect time!',level:'low'},
+  };
+  const s=sims[time]||sims['Morning (9–11 AM)'];
+  const name=center.split(' — ')[0];
+  const r=document.getElementById('simResult');
+  if(s.level==='low'){
+    r.innerHTML=`<span style="color:var(--green);">✅ <strong>Great timing!</strong></span> ${name} is predicted to have only <strong>${s.crowd} people</strong> at this time — about <strong>${s.wait} min wait</strong>.<br><br><strong>${s.slot}</strong> — Go right ahead! No redirect needed.`;
+  } else {
+    r.innerHTML=`<span style="color:var(--red);">⚠️ <strong>Caution:</strong></span> ${name} will have <strong>${s.crowd} people</strong> at this time — a ${s.wait}+ min wait.<br><br><span style="color:var(--green);">✅ <strong>Better option:</strong></span> Visit at <strong>${s.slot}</strong>, or go to <strong>${s.alt}</strong> now with just ${s.altWait} min wait.<br><br>💡 Follow this for the <strong>10-minute service guarantee</strong>.`;
+  }
+}
+
+// ─── Send alert ───
+function updateAlertPreview(){
+  const center=document.getElementById('alertCenter').value.split(' — ')[0];
+  const alt=document.getElementById('alertAlt').value.split(' — ')[0];
+  const time=document.getElementById('alertTime').value.split(' ')[0]+' '+document.getElementById('alertTime').value.split(' ')[1];
+  const lang=document.getElementById('alertLang').value;
+  const ch=document.getElementById('alertChannel').value;
+  const msgs={
+    Tamil:`🔔 <strong>Q-Zero அறிவிப்பு:</strong> ${center} நாளை காலை நெரிசலாக இருக்கும்.<br>✅ <strong>${alt}</strong> மாலை <strong>${time}</strong>-க்கு செல்லுங்கள்.<br>⏱️ 10 நிமிட சேவை உத்தரவாதம் — இல்லையேல் ₹20 குப்பன்.`,
+    English:`🔔 <strong>Q-Zero Alert:</strong> ${center} will be crowded tomorrow at 11 AM.<br>✅ Visit <strong>${alt}</strong> at <strong>${time}</strong> — low crowd now.<br>⏱️ 10-minute service guarantee or ₹20 voucher.`,
+    Hindi:`🔔 <strong>Q-Zero सूचना:</strong> ${center} कल भीड़ होगी.<br>✅ <strong>${alt}</strong> पर <strong>${time}</strong> बजे जाएं.<br>⏱️ 10 मिनट गारंटी या ₹20 कूपन.`,
+    Telugu:`🔔 <strong>Q-Zero హెచ్చరిక:</strong> ${center} రేపు రద్దీగా ఉంటుంది.<br>✅ <strong>${alt}</strong>కి <strong>${time}</strong>కి వెళ్ళండి.<br>⏱️ 10 నిమిషాల హామీ.`,
+    Marathi:`🔔 <strong>Q-Zero सूचना:</strong> ${center} उद्या गर्दी असेल.<br>✅ <strong>${alt}</strong> ला <strong>${time}</strong> ला जा.<br>⏱️ 10 मिनिट हमी.`,
+  };
+  document.getElementById('alertPreview').innerHTML=msgs[lang]||msgs.English;
+}
+
+function sendAlert(){
+  const ch=document.getElementById('alertChannel').value;
+  const s=document.getElementById('sendSuccess');
+  s.style.display='flex';
+  document.getElementById('sendSuccessText').textContent=`Alert queued! Sending to 1,247 citizens via ${ch}. Estimated delivery: under 3 minutes.`;
+  setTimeout(()=>s.style.display='none',6000);
+}
+
+// ─── Live ticker ───
+let tick=0;
+setInterval(()=>{
+  tick++;
+  const el=document.getElementById('m-crowd');
+  if(el) el.textContent=(847+Math.round(Math.sin(tick*0.4)*10)).toLocaleString();
+  const al=document.getElementById('m-alerts');
+  if(al && tick%4===0) al.textContent=(3284+tick*2).toLocaleString();
+},3000);
+
+// ─── Groq API Integration ───
+const GROQ_URL='https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL='llama-3.3-70b-versatile';
+let GROQ_KEY=localStorage.getItem('qzero_groq_key')||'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';
+if(!localStorage.getItem('qzero_groq_key'))localStorage.setItem('qzero_groq_key',GROQ_KEY);
+const SYS_PROMPT=`You are Q-Zero AI, an intelligent queue management assistant for government service centers in Salem, Tamil Nadu, India. You help with crowd analysis, surge prediction, multilingual citizen alerts (Tamil, English, Hindi, Telugu, Marathi), anomaly detection, and smart redirects. Live data: Ration Shop #12: 118 people (Critical, 45 min wait), Shop #7: 8 people (Low, 4 min wait), Shop #3: 55 people (Medium), PHC Hospital OPD: 95 patients (High, 38 min wait), Passport Office: 67 people (Medium), Aadhaar Center: 88 people (High, 31 min wait). Today: avg wait 12 min (↓73%), 3,284 alerts sent, 89% adherence, 342 redirects. 10-min guarantee: ₹20 voucher if wait exceeds 10 min. Be concise and actionable.`;
+
+function updateKeyUI(){
+  const s=document.getElementById('chatApiStatus');
+  if(s){s.className='api-status-bar api-ok';s.innerHTML='🟢 Groq LLaMA 3.3 70B — Active';}
+}
+async function groqCall(messages){
+  if(!GROQ_KEY)throw new Error('No API key — click the 🔑 Groq API button to add one.');
+  const r=await fetch(GROQ_URL,{method:'POST',headers:{'Authorization':'Bearer '+GROQ_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:GROQ_MODEL,messages,max_tokens:1024,temperature:0.7})});
+  if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'API error');}
+  const d=await r.json();return d.choices[0].message.content;
+}
+
+// Chat
+const chatHist=[{role:'system',content:SYS_PROMPT}];
+function addBubble(role,html){
+  const el=document.getElementById('chatMessages');
+  if(!el)return;
+  const d=document.createElement('div');
+  d.className='chat-msg '+(role==='user'?'user':'ai');
+  d.innerHTML=`<div class="chat-avatar">${role==='user'?'👤':'🤖'}</div><div class="chat-bubble">${html}</div>`;
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+function showTyping(){
+  const el=document.getElementById('chatMessages');
+  if(!el)return;
+  const d=document.createElement('div');d.className='chat-msg ai';d.id='typing';
+  d.innerHTML='<div class="chat-avatar">🤖</div><div class="chat-bubble typing"><span></span><span></span><span></span></div>';
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+}
+async function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const btn=document.getElementById('chatSendBtn');
+  const txt=inp.value.trim();
+  if(!txt)return;
+  if(!GROQ_KEY){openApiModal();return;}
+  inp.value='';btn.disabled=true;
+  addBubble('user',txt);
+  chatHist.push({role:'user',content:txt});
+  showTyping();
+  try{
+    const reply=await groqCall(chatHist);
+    document.getElementById('typing')?.remove();
+    addBubble('ai',reply.replace(/\n/g,'<br>'));
+    chatHist.push({role:'assistant',content:reply});
+  } catch(e){
+    document.getElementById('typing')?.remove();
+    addBubble('ai','❌ '+e.message);
+  }
+  btn.disabled=false;inp.focus();
+}
+function useChip(el){
+  const inp=document.getElementById('chatInput');
+  if(inp){inp.value=el.textContent.trim();}
+  showPage('chat',document.querySelector('.nav-item[onclick*="chat"]'));
+  setTimeout(sendChat,200);
+}
+
+// AI Recommendation refresh
+async function refreshAIRec(){
+  const btn=document.getElementById('refreshRecBtn');
+  btn.disabled=true;btn.textContent='⏳ Generating...';
+  try{
+    const r=await groqCall([{role:'system',content:SYS_PROMPT},{role:'user',content:'Give one urgent crowd redirect recommendation based on live data. Format: surge location and crowd count, best alternative center with distance, optimal visit time. Max 2 sentences total. Be specific.'}]);
+    const t=document.getElementById('aiRecTitle');
+    if(t)t.textContent=r.split('\n')[0].replace(/[*#]/g,'').trim()||'Smart Crowd Redirect — AI Recommendation';
+    const c=document.getElementById('aiRecConf');
+    if(c)c.textContent='Groq LLaMA 3.3 70B · Updated just now';
+  } catch(e){alert('Error: '+e.message);}
+  btn.disabled=false;btn.textContent='🤖 Refresh with Groq AI';
+}
+
+// AI Alert Generation
+async function generateAlertWithAI(){
+  const center=document.getElementById('alertCenter').value.split(' — ')[0];
+  const alt=document.getElementById('alertAlt').value.split(' — ')[0];
+  const time=document.getElementById('alertTime').value;
+  const lang=document.getElementById('alertLang').value;
+  const ch=document.getElementById('alertChannel').value;
+  const btn=document.getElementById('genAlertBtn');
+  btn.disabled=true;btn.textContent='⏳ Generating...';
+  try{
+    const prompt=`Write a concise citizen alert for: Surge at ${center}. Redirect to: ${alt}. Suggested time: ${time}. Channel: ${ch}. Language: ${lang}. Include 10-min guarantee & ₹20 voucher. Max 40 words. Use relevant emoji. Be friendly and urgent.`;
+    const r=await groqCall([{role:'system',content:SYS_PROMPT},{role:'user',content:prompt}]);
+    document.getElementById('alertPreview').innerHTML=r.replace(/\n/g,'<br>');
+  } catch(e){
+    document.getElementById('alertPreview').innerHTML='<span style="color:#F87171;">❌ '+e.message+'</span>';
+  }
+  btn.disabled=false;btn.textContent='✨ Generate Message with Groq AI';
+}
+
+// AI Citizen Simulator
+async function runSimWithAI(){
+  const center=document.getElementById('simCenter').value;
+  const time=document.getElementById('simTime').value;
+  const r=document.getElementById('simResult');
+  const btn=document.getElementById('simAiBtn');
+  btn.disabled=true;btn.textContent='⏳ Analyzing...';
+  r.innerHTML='<span style="color:var(--text3);">⏳ Groq AI is analyzing live crowd data...</span>';
+  try{
+    const prompt=`A citizen wants to visit ${center} during ${time}. Based on live Q-Zero data, give a 2-3 sentence recommendation: is it a good time, expected crowd & wait, and best alternative if needed. Be specific with numbers. Use emoji.`;
+    const reply=await groqCall([{role:'system',content:SYS_PROMPT},{role:'user',content:prompt}]);
+    r.innerHTML=reply.replace(/\n/g,'<br>');
+  } catch(e){
+    r.innerHTML='<span style="color:#F87171;">❌ '+e.message+'</span>';
+    runSim();
+  }
+  btn.disabled=false;btn.textContent='🤖 Ask Groq AI';
+}
+
+// ─── Auth System ───
+// Set these after signing up at emailjs.com and connecting your Gmail:
+const EJS_SVC = 'service_dvovssl';
+const EJS_TPL = 'template_l01nszu';
+const EJS_KEY = 'JDH9VKlMb0LTAq08M';
+
+// Initialize EmailJS
+emailjs.init({ publicKey: EJS_KEY });
+
+let _otp='', _pending=null;
+
+function authShow(id){
+  document.querySelectorAll('.auth-step').forEach(s=>s.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+}
+function checkAuth(){
+  if(localStorage.getItem('qzero_user'))
+    document.getElementById('authOverlay').style.display='none';
+}
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+  err.textContent='';
+  if(!email||!pass){err.textContent='Please fill in all fields.';return;}
+  const users=JSON.parse(localStorage.getItem('qzero_users')||'{}');
+  const u=users[email];
+  if(!u){err.textContent='No account found for this email.';return;}
+  if(u.password!==btoa(pass)){err.textContent='Incorrect password.';return;}
+  localStorage.setItem('qzero_user',JSON.stringify({name:u.name,email:u.email,state:u.state,mobile:u.mobile}));
+  document.getElementById('authOverlay').style.display='none';
+}
+async function doRegister(){
+  const name=document.getElementById('regName').value.trim();
+  const age=document.getElementById('regAge').value.trim();
+  const state=document.getElementById('regState').value;
+  const email=document.getElementById('regEmail').value.trim();
+  const mobile=document.getElementById('regMobile').value.trim();
+  const pass=document.getElementById('regPass').value;
+  const err=document.getElementById('regErr');
+  err.textContent='';
+  if(!name||!age||!state||!email||!mobile||!pass){err.textContent='Please fill in all fields.';return;}
+  if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Invalid email address.';return;}
+  if(!/^\d{10}$/.test(mobile)){err.textContent='Enter a valid 10-digit mobile number.';return;}
+  if(pass.length<6){err.textContent='Password must be at least 6 characters.';return;}
+  const users=JSON.parse(localStorage.getItem('qzero_users')||'{}');
+  if(users[email]){err.textContent='An account with this email already exists.';return;}
+  _pending={name,age,state,email,mobile,password:btoa(pass)};
+  const btn=document.getElementById('regBtn');
+  btn.disabled=true; btn.textContent='Sending code...';
+  _otp=String(Math.floor(100000+Math.random()*900000));
+  const now = new Date();
+  const expiryTime = new Date(now.getTime() + 15 * 60000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  try{
+    await emailjs.send(EJS_SVC, EJS_TPL, {
+      to_name: name, 
+      to_email: email, 
+      passcode: _otp, 
+      time: expiryTime,
+      app_name: 'Q-Zero'
+    });
+    document.getElementById('otpSub').textContent=`6-digit code sent to ${email}`;
+    authShow('stepOTP');
+  }catch(e){
+    const msg = e?.text || e?.message || JSON.stringify(e);
+    err.textContent = 'Email error: ' + msg;
+    console.error('EmailJS error:', e);
+  }
+  btn.disabled=false; btn.textContent='Send Verification Code →';
+}
+async function resendOTP(){
+  if(!_pending)return;
+  const el=document.getElementById('otpErr');
+  _otp=String(Math.floor(100000+Math.random()*900000));
+  const now = new Date();
+  const expiryTime = new Date(now.getTime() + 15 * 60000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  try{
+    await emailjs.send(EJS_SVC, EJS_TPL, {
+      to_name: _pending.name, 
+      to_email: _pending.email, 
+      passcode: _otp, 
+      time: expiryTime,
+      app_name: 'Q-Zero'
+    });
+    el.className='auth-err auth-ok'; el.textContent='✅ New code sent!';
+    setTimeout(()=>{el.className='auth-err';el.textContent='';},3000);
+  }catch(e){
+    el.textContent='Failed: '+(e?.text||e?.message||'unknown error');
+  }
+}
+function otpFwd(el,nxt){if(el.value&&nxt)document.getElementById(nxt).focus();}
+function otpBk(e,el,prv){if(e.key==='Backspace'&&!el.value&&prv)document.getElementById(prv).focus();}
+function verifyOTP(){
+  const code=['o1','o2','o3','o4','o5','o6'].map(i=>document.getElementById(i).value).join('');
+  const err=document.getElementById('otpErr');
+  if(code.length<6){err.textContent='Enter the complete 6-digit code.';return;}
+  if(code!==_otp){err.textContent='Incorrect code. Please try again.';return;}
+  const users=JSON.parse(localStorage.getItem('qzero_users')||'{}');
+  users[_pending.email]=_pending;
+  localStorage.setItem('qzero_users',JSON.stringify(users));
+  localStorage.setItem('qzero_user',JSON.stringify({name:_pending.name,email:_pending.email,state:_pending.state,mobile:_pending.mobile}));
+  document.getElementById('authOverlay').style.display='none';
+}
+checkAuth();
+
+// Init
+updateKeyUI();
+setTimeout(()=>refreshAIRec(),2000);
+</script>
+</body>
+</html>
